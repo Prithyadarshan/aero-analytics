@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Explainable and Uncertainty-Aware Air Quality Forecasting and Early Warning System Using Machine Learning</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#eef2f1;--panel:#fff;--ink:#14201f;--mute:#5b6b69;--line:#d5dedc;--acc:#0e6b66;--band:rgba(14,107,102,.18);--warn:#d1432f;--up:#d1432f;--down:#2f7fb0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1a19;--panel:#17262a;--ink:#e6f0ee;--mute:#92a8a5;--line:#2a3d40;--acc:#4cc2ba;--band:rgba(76,194,186,.22);--warn:#ff7a63;--up:#ff7a63;--down:#6bb4e0}}
+:root[data-theme="dark"]{--bg:#0f1a19;--panel:#17262a;--ink:#e6f0ee;--mute:#92a8a5;--line:#2a3d40;--acc:#4cc2ba;--band:rgba(76,194,186,.22);--warn:#ff7a63;--up:#ff7a63;--down:#6bb4e0}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.5 "Public Sans",system-ui,sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:20px 16px 40px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;margin-bottom:16px}
+h1{font-size:clamp(20px,3.2vw,28px);line-height:1.2;margin:0;font-weight:800;max-width:780px}
+.sub{color:var(--mute);margin:4px 0 0;font-size:14px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+button,select,input{font:inherit;color:inherit}
+.tab{background:var(--panel);border:1px solid var(--line);padding:7px 14px;border-radius:8px;cursor:pointer}
+.tab[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.ctl{background:var(--panel);border:1px solid var(--line);padding:7px 12px;border-radius:8px;cursor:pointer}
+a.ctl{text-decoration:none;color:inherit;display:inline-block}
+.badge{display:inline-block;border:1px dashed var(--mute);color:var(--mute);padding:2px 8px;border-radius:99px;font-size:12px;margin-left:8px}
+#banner{border-radius:10px;padding:14px 16px;margin-bottom:14px;border:1px solid var(--line);background:var(--panel);border-left:8px solid var(--acc);font-weight:600}
+#banner.watch{border-left-color:#e0a82e}
+#banner.warn{border-left-color:var(--warn)}
+#banner small{display:block;font-weight:400;color:var(--mute)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.card h2{font-size:15px;margin:0 0 8px;font-weight:600}
+.big{font-size:34px;font-weight:800;line-height:1}
+.big span{font-size:14px;font-weight:400;color:var(--mute)}
+.cat{display:inline-block;margin-top:8px;padding:2px 10px;border-radius:99px;color:#fff;font-size:13px;font-weight:600}
+.ctrl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:var(--mute);font-size:14px}
+input[type=range]{accent-color:var(--acc);width:180px}
+.grid{display:grid;grid-template-columns:1.2fr 1fr;gap:12px;margin-top:14px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.scroll{overflow-x:auto}
+svg{width:100%;height:auto;display:block}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+tbody tr{cursor:pointer}
+tbody tr[aria-selected="true"]{background:var(--band)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.why{margin:10px 0 0;color:var(--mute);font-size:14px}
+footer{margin-top:24px;color:var(--mute);font-size:13px}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+ <div>
+  <h1>Explainable and Uncertainty-Aware Air Quality Forecasting and Early Warning System Using Machine Learning</h1>
+  <p class="sub"><span id="station"></span><span id="sample" class="badge hide">Sample data</span></p>
+ </div>
+ <div class="tabs" role="group" aria-label="Pollutant"><input id="q" class="ctl" type="search" placeholder="Search any city, town or country" aria-label="Search any city, town or country" list="hits" autocomplete="off"><datalist id="hits"></datalist><button class="ctl" id="go">Search</button><button class="ctl" id="loc">Use my location</button><select id="city" class="ctl" aria-label="India states and union territories"></select>
+  <button class="tab" data-p="pm25" aria-pressed="true">PM2.5</button>
+  <button class="tab" data-p="pm10" aria-pressed="false">PM10</button>
+  <button class="tab" data-view="perf" aria-pressed="false">Model performance</button><button class="ctl" id="theme" aria-label="Switch light or dark theme">Theme</button>
+ </div>
+</header>
+
+<p class="sub" id="msg" role="status"></p>
+<div id="main">
+ <div id="banner"></div>
+ <div class="stats">
+  <div class="card"><h2>Now</h2><div class="big" id="now"></div><span class="cat" id="cat"></span></div>
+  <div class="card"><h2>In 6 hours</h2><div class="big" id="h6"></div><div class="sub" id="h6r"></div></div>
+  <div class="card"><h2>Warning threshold</h2>
+   <div class="big" id="thv"></div>
+   <div class="ctrl"><input id="th" type="range" aria-label="Warning threshold"></div><div class="ctrl" style="margin-top:8px"><select id="prof" class="ctl" aria-label="Health profile"><option value="1">General adult</option><option value="0.8">Child or older adult</option><option value="0.67">Asthma or heart condition</option></select></div></div>
+ </div>
+ <div class="card" id="advice" style="margin-bottom:14px"></div>
+ <div class="card" id="senior" style="margin-bottom:14px"></div>
+ <div class="stats" id="ins"></div>
+ <div class="card"><h2>Last 24 hours and next 6 hours</h2><div class="scroll"><svg id="chart" viewBox="0 0 720 270" role="img" aria-label="Forecast chart"></svg></div><p class="why">Solid teal line: our forecast, with the shaded 90% range. Dotted grey line: second opinion from the air quality model. Dashed red line: your what-if scenario.</p></div>
+ <div class="card" style="margin-top:14px"><h2>What if the weather changes?</h2><div class="ctrl"><label>Wind speed <input id="ww" type="range" min="25" max="300" value="100"> <span id="wwv">100%</span></label><label>Extra rain in last 6 h <input id="wr" type="range" min="0" max="10" value="0"> <span id="wrv">0 mm</span></label></div><p class="why" id="wi"></p></div>
+ <div class="grid">
+  <div class="card"><h2>Hourly forecast <button class="ctl" id="csv" style="float:right;padding:3px 10px;font-size:13px">Download CSV</button></h2><div class="scroll"><table><thead><tr><th>Hour</th><th>Predicted</th><th>Range</th><th>Status</th><th>Second opinion</th></tr></thead><tbody id="rows"></tbody></table></div></div>
+  <div class="card"><h2>Why this forecast? SHAP explanation <span class="sub" id="shaph"></span></h2><svg id="shap" viewBox="0 0 400 240" role="img" aria-label="Feature impact"></svg><p class="why" id="why"></p></div>
+ </div>
+<div class="grid"><div class="card" id="reasons"></div><div class="card" id="remedies"></div></div>
+ <div class="grid"><div class="card"><h2>Last 7 days, daily average</h2><svg id="t7" viewBox="0 0 360 200" role="img" aria-label="Daily average for the last 7 days"></svg></div><div class="card"><h2>Typical day, hourly average</h2><svg id="tdh" viewBox="0 0 360 200" role="img" aria-label="Typical hourly pattern"></svg><p class="why" id="tdw"></p></div></div>
+ <div class="card" id="oth" style="margin-top:14px"></div>
+ <div class="card" style="margin-top:14px"><h2>Stay informed</h2><div class="ctrl"><button class="ctl" id="share">Share summary</button><button class="ctl" id="notif">Turn on alerts</button><span id="ns">Alerts work while this page stays open. Data refreshes every hour.</span></div><div class="ctrl hide" id="shp" style="margin-top:10px"></div></div>
+</div>
+
+<div id="perf" class="hide">
+ <div class="card"><h2>Forecast error by horizon (test period)</h2><div class="scroll"><table><thead><tr><th>Horizon</th><th>MAE model</th><th>MAE persistence</th><th>RMSE model</th></tr></thead><tbody id="mrows"></tbody></table></div></div>
+ <div class="stats" style="margin-top:14px" id="mcards"></div>
+ <div class="card"><h2>Model comparison (MAE and RMSE averaged over 6 hours)</h2><div class="scroll"><table><thead><tr><th>Model</th><th>MAE</th><th>RMSE</th><th>Interval coverage</th></tr></thead><tbody id="cmp"></tbody></table></div></div>
+</div>
+
+<footer>Data: Open-Meteo (CAMS air quality model and weather forecasts), loaded in your browser for any place on Earth. Values are modelled estimates for a grid cell, not readings from one monitoring station. Forecast: ridge regression trained in your browser on the last 60 days, with conformal 90% intervals and exact linear SHAP values. Categories and AQI follow India’s CPCB bands (approximate, from hourly values). The second opinion is the CAMS model’s own forecast.</footer>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const BANDS={pm25:{cuts:[30,60,90,120,250],lim:60,max:150},pm10:{cuts:[50,100,250,350,430],lim:100,max:300}};
+const NAMES=['Good','Satisfactory','Moderate','Poor','Very poor','Severe'];
+const COLS=['#2f9e5b','#7fa82a','#c99215','#e07a2e','#d1432f','#8e2a2a'];
+const lvl=(p,v)=>BANDS[p].cuts.filter(c=>v>c).length;
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+
+function sampleAll(){const c={};[['Tiruchirappalli',1],['Chennai',1.15],['Delhi',2.4],['Bengaluru',.8],['Mumbai',1.3]].forEach(([n,s],i)=>{seed=7+i*13;c[n]=sample(n,s)});return {cities:c}}
+function sample(n,sc){
+ const out={station:n+' (demo station)',pollutants:{}};
+ const now=new Date();now.setMinutes(0,0,0);
+ [['pm25',1],['pm10',1.8]].forEach(([p,k0])=>{const k=k0*sc;
+  let v=44*k;const hist=[];
+  for(let i=-23;i<=0;i++){const t=new Date(now.getTime()+i*36e5);
+   v=v*.8+(40+18*Math.sin((t.getHours()-8)/24*6.283))k.2+(rnd()-.5)*5*k+(i>-4?2.2*k:0);hist.push({t:t.toISOString(),v:+v.toFixed(1)});}
+  const last=hist[23].v,fc=[];
+  for(let h=1;h<=6;h++){const m=last+h*3.4*k+(rnd()-.5)*2,w=(3+h*1.9)*k;fc.push({h,p:+m.toFixed(1),lo:+(m-w).toFixed(1),hi:+(m+w).toFixed(1)});}
+  const base=[['Recent PM level (1 h ago)',8],['Wind speed',6],['Humidity',4],['Hour of day',3],['Temperature',-3],['Rain in last 6 h',-2],['24 h average level',2]];
+  out.pollutants[p]={history:hist,forecast:fc,shap:fc.map(f=>base.map(([n,s])=>({f:n,v:+(s*k*(0.5+f.h/6)).toFixed(1)})))};
+ });
+ out.updated=now.toISOString();out.metrics={cmp:[['Persistence baseline',9.8,13.1,'None'],['Random Forest',6.4,8.7,'None'],['LSTM',6.1,8.3,'None'],['XGBoost with conformal intervals',5.7,7.6,'89%']],rows:[1,2,3,4,5,6].map(h=>({h,mae:+(4+h*1.7).toFixed(1),base:+(6+h*3.1).toFixed(1),rmse:+(5.5+h*2.2).toFixed(1)})),
+  cards:[['Interval coverage (90% target)','89.4%'],['Warnings caught','86%'],['False alarms','11%'],['Missed warnings','14%']]};
+ return out;
+}
+
+let ALL,D,LP=null,NT=false,WI=null,P='pm25',sel=1,TH={pm25:60,pm10:100};
+const hr=t=>new Date(t).toLocaleTimeString([],{hour:'numeric'});
+
+function render(){
+ const d=D.pollutants[P],b=BANDS[P],th=TH[P],last=d.history[d.history.length-1].v,fc=d.forecast;
+ $('station').textContent=D.station+(D.updated?', updated '+new Date(D.updated).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'');
+ const l=lvl(P,last);$('now').innerHTML=Math.round(last)+' <span>µg/m³</span>';
+ $('cat').textContent=NAMES[l];$('cat').style.background=COLS[l];
+ const f6=fc[5];$('h6').innerHTML=Math.round(f6.p)+' <span>µg/m³</span>';$('h6r').textContent='Likely range '+Math.round(f6.lo)+' to '+Math.round(f6.hi);
+ const r=$('th');r.min=Math.round(b.lim/2);r.max=b.max;r.value=th;$('thv').innerHTML=th+' <span>µg/m³</span>';
+ const first=fc.find(f=>f.p>th),risk=fc.find(f=>f.hi>th),bn=$('banner');
+ if(first){bn.className='warn';bn.innerHTML='Warning: '+P.toUpperCase().replace('PM','PM')+' is forecast to pass '+th+' µg/m³ in about '+first.h+' hour'+(first.h>1?'s':'')+'.<small>Forecast '+Math.round(first.p)+', upper bound '+Math.round(first.hi)+' µg/m³ (90% interval).</small>';}
+ else if(risk){bn.className='watch';bn.innerHTML='Watch: the forecast stays under '+th+' µg/m³, but the upper bound may pass it in '+risk.h+' hour'+(risk.h>1?'s':'')+'.<small>Uncertainty is high enough that it could happen.</small>';}
+ else{bn.className='';bn.innerHTML='No warning. Forecast and upper bound stay under '+th+' µg/m³ for the next 6 hours.';}
+ calcWI();chart(d,th);advice(fc);insights(d,th);trends(d);others();reasons(d);remedies(d);senior();
+ $('rows').innerHTML=fc.map(f=>{const s=f.p>th?'Warning':f.hi>th?'Watch':'OK',c=COLS[lvl(P,f.p)];
+  return '<tr tabindex="0" data-h="'+f.h+'" aria-selected="'+(f.h===sel)+'"><td>+'+f.h+' h</td><td><span class="dot" style="background:'+c+'"></span>'+Math.round(f.p)+'</td><td>'+Math.round(f.lo)+' to '+Math.round(f.hi)+'</td><td>'+s+'</td><td>'+(d.ref?Math.round(d.ref[f.h-1]):'-')+'</td></tr>';}).join('');
+ document.querySelectorAll('#rows tr').forEach(tr=>{const go=()=>{sel=+tr.dataset.h;render()};tr.onclick=go;tr.onkeydown=e=>{if(e.key==='Enter')go()}});
+ shap(d);
+}
+
+function chart(d,th){
+ const W=720,H=270,L=44,R=12,T=12,B=28,pts=d.history.concat(d.forecast.map((f,i)=>({v:f.p})));
+ const n=30,mx=Math.max(...(d.ref||[]),...(WI||[]),th*1.15,...d.forecast.map(f=>f.hi),...d.history.map(h=>h.v))*1.05;
+ const x=i=>L+(W-L-R)i/(n-1),y=v=>T+(H-T-B)(1-v/mx);
+ let s='';
+ for(let k=0;k<=4;k++){const v=mx*k/4;s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--line)"/><text x="'+(L-6)+'" y="'+(y(v)+4)+'" text-anchor="end" font-size="11" fill="var(--mute)">'+Math.round(v)+'</text>';}
+ const up=d.forecast.map((f,i)=>x(24+i)+','+y(f.hi)),lo=d.forecast.map((f,i)=>x(24+i)+','+y(f.lo)).reverse(),a=x(23)+','+y(d.history[23].v);
+ s+='<polygon points="'+a+' '+up.join(' ')+' '+lo.join(' ')+'" fill="var(--band)"/>';
+ s+='<line x1="'+x(23)+'" x2="'+x(23)+'" y1="'+T+'" y2="'+(H-B)+'" stroke="var(--mute)" stroke-dasharray="3 4"/>';
+ s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(th)+'" y2="'+y(th)+'" stroke="var(--warn)" stroke-dasharray="6 4"/><text x="'+(W-R)+'" y="'+(y(th)-5)+'" text-anchor="end" font-size="11" fill="var(--warn)">threshold '+th+'</text>';
+ s+='<polyline fill="none" stroke="var(--ink)" stroke-width="2" points="'+d.history.map((h,i)=>x(i)+','+y(h.v)).join(' ')+'"/>';
+ s+='<polyline fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-dasharray="1 0" points="'+a+' '+d.forecast.map((f,i)=>x(24+i)+','+y(f.p)).join(' ')+'"/>';
+ if(d.ref)s+='<polyline fill="none" stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="2 4" points="'+a+' '+d.ref.map((v,i)=>x(24+i)+','+y(v)).join(' ')+'"/>';
+ if(WI)s+='<polyline fill="none" stroke="var(--warn)" stroke-width="2" stroke-dasharray="5 3" points="'+a+' '+WI.map((v,i)=>x(24+i)+','+y(v)).join(' ')+'"/>';
+ [0,6,12,18,23].forEach(i=>s+='<text x="'+x(i)+'" y="'+(H-8)+'" text-anchor="middle" font-size="11" fill="var(--mute)">'+hr(d.history[i].t)+'</text>');
+ s+='<text x="'+x(26.5)+'" y="'+(H-8)+'" text-anchor="middle" font-size="11" fill="var(--acc)">forecast</text>';
+ $('chart').innerHTML=s;
+}
+
+function shap(d){
+ const sv=d.shap[sel-1].slice().sort((a,b)=>Math.abs(b.v)-Math.abs(a.v)),m=Math.max(...sv.map(s=>Math.abs(s.v))),cx=250;
+ $('shaph').textContent='for +'+sel+' h';
+ $('shap').innerHTML=sv.map((s,i)=>{const y=8+i*32,w=Math.abs(s.v)/m*110,c=s.v>=0?'var(--up)':'var(--down)',xx=s.v>=0?cx:cx-w;
+  return '<text x="0" y="'+(y+15)+'" font-size="12" fill="var(--ink)">'+s.f+'</text><rect x="'+xx+'" y="'+y+'" width="'+w+'" height="20" rx="3" fill="'+c+'"/><text x="'+(s.v>=0?cx+w+5:cx-w-5)+'" y="'+(y+15)+'" font-size="11" text-anchor="'+(s.v>=0?'start':'end')+'" fill="var(--mute)">'+(s.v>0?'+':'')+s.v+'</text>';}).join('')+'<line x1="'+cx+'" x2="'+cx+'" y1="0" y2="240" stroke="var(--mute)"/>';
+ const ups=sv.filter(s=>s.v>0).slice(0,2).map(s=>s.f.toLowerCase()),dn=sv.filter(s=>s.v<0)[0];
+ $('why').textContent='Pushing the forecast up: '+ups.join(' and ')+(dn?'. Pulling it down: '+dn.f.toLowerCase()+'.':'.')+' SHAP bars show the µg/m³ each factor adds (red) or removes (blue) compared with the average forecast.';
+}
+
+const ADV=['Air is good. Normal outdoor activity is fine.','Acceptable for most people. Unusually sensitive people may notice mild effects.','Children, older adults and people with asthma should limit long outdoor exertion.','Everyone should reduce heavy outdoor exercise. Sensitive groups should stay indoors where possible.','Avoid outdoor exertion. Keep windows closed and wear a mask outside.','Stay indoors and avoid all outdoor activity. Use an air purifier if you have one.'];
+function advice(fc){const pk=Math.max(...fc.map(f=>f.p)),l=lvl(P,pk);$('advice').innerHTML='<h2>Health advice for the next 6 hours</h2><span class="cat" style="background:'+COLS[l]+';margin:0 8px 0 0">'+NAMES[l]+'</span>Peak forecast '+Math.round(pk)+' µg/m³. '+ADV[l];}
+const BP={pm25:[[0,30,0,50],[30,60,50,100],[60,90,100,200],[90,120,200,300],[120,250,300,400],[250,500,400,500]],pm10:[[0,50,0,50],[50,100,50,100],[100,250,100,200],[250,350,200,300],[350,430,300,400],[430,600,400,500]]};
+const aqi1=(p,v)=>{for(const [a,b,c,e] of BP[p])if(v<=b)return Math.round(c+(e-c)*(Math.max(v,a)-a)/(b-a));return 500};
+function calcWI(){const d=D.pollutants[P],wm=+$('ww').value/100,rr=+$('wr').value;
+ $('wwv').textContent=Math.round(wm*100)+'%';$('wrv').textContent=rr+' mm';
+ if(!d.mod){WI=null;$('wi').textContent='What-if needs live data. It is not available for sample data.';return}
+ if(wm===1&&rr===0){WI=null;$('wi').textContent='Move a slider to see how wind or rain would change this forecast.';return}
+ WI=d.mod.map(o=>{const x=o.x0.slice();x[4]*=wm;x[7]+=rr;return Math.max(0,+o.m.pred(x).toFixed(1))});
+ $('wi').textContent='With wind at '+Math.round(wm*100)+'% of now and '+rr+' mm more rain, the model forecasts '+Math.round(WI[5])+' µg/m³ in 6 hours instead of '+Math.round(d.forecast[5].p)+'.';}
+function insights(d,th){
+ const A=D.pollutants,L=p=>A[p].history[A[p].history.length-1].v,aq=v=>[50,100,200,300,400].filter(c=>v>c).length;
+ const a0=Math.max(aqi1('pm25',L('pm25')),aqi1('pm10',L('pm10'))),a6=Math.max(aqi1('pm25',A.pm25.forecast[5].p),aqi1('pm10',A.pm10.forecast[5].p));
+ const fc=d.forecast;let bi=0,bv=1e9;for(let i=0;i<5;i++){const v=(fc[i].hi+fc[i+1].hi)/2;if(v<bv){bv=v;bi=i}}
+ const t=h=>hr(new Date(+new Date(D.updated)+h*36e5)),w=(fc[5].hi-fc[5].lo)/2/Math.max(fc[5].p,10),cn=w<.15?'High':w<.3?'Medium':'Low';
+ let ag='';if(d.ref){const e=fc.reduce((s2,f,i)=>s2+Math.abs(f.p-d.ref[i]),0)/6;ag=' The air quality model’s own forecast differs from ours by '+Math.round(e)+' µg/m³ on average.'}
+ $('ins').innerHTML='<div class="card"><h2>AQI (approximate)</h2><div class="big">'+a0+' <span>now</span></div><span class="cat" style="background:'+COLS[aq(a0)]+'">'+NAMES[aq(a0)]+'</span><p class="why">In 6 hours: '+a6+' ('+NAMES[aq(a6)]+'). Highest of the PM2.5 and PM10 scores.</p></div>'
+ +'<div class="card"><h2>Best time to go outside</h2><div class="big" style="font-size:26px">'+t(bi+1)+' to '+t(bi+3)+'</div><p class="why">'+(bv<=th?'Lowest upper-bound level of the next 6 hours, and under your '+(P==='pm25'?'PM2.5':'PM10')+' threshold.':'No hour is clearly clean. This is the least bad two-hour window, so limit time outdoors.')+'</p></div>'
+ +'<div class="card"><h2>How much to trust this forecast</h2><div class="big" style="font-size:26px">'+cn+'</div><p class="why">Range at +6 h is ±'+Math.round((fc[5].hi-fc[5].lo)/2)+' µg/m³.'+ag+'</p></div>';}
+function d7(y,tn){return [6,5,4,3,2,1,0].map(k=>{let s2=0;for(let i=0;i<24;i++)s2+=y[tn-24*k-i];return +(s2/24).toFixed(1)})}
+function dh(y,tn,hr){const s2=Array(24).fill(0),c=Array(24).fill(0);for(let t=0;t<=tn;t++){s2[hr[t]]+=y[t];c[hr[t]]++}return s2.map((v,i)=>+(v/c[i]).toFixed(1))}
+const fh=h=>(h%12||12)+(h<12?' AM':' PM');
+function bars(id,v,lab){const W=360,H=200,L=34,B=22,T=8,mx=Math.max(...v,1)*1.1,bw=(W-L-6)/v.length,pk=v.indexOf(Math.max(...v));let s2='';
+ for(let k=0;k<=3;k++){const y=T+(H-T-B)*(1-k/3);s2+='<line x1="'+L+'" x2="'+(W-4)+'" y1="'+y+'" y2="'+y+'" stroke="var(--line)"/><text x="'+(L-4)+'" y="'+(y+4)+'" text-anchor="end" font-size="10" fill="var(--mute)">'+Math.round(mx*k/3)+'</text>'}
+ v.forEach((x,i)=>{const h=(H-T-B)*x/mx;s2+='<rect x="'+(L+i*bw+1)+'" y="'+(H-B-h)+'" width="'+Math.max(bw-2,1)+'" height="'+h+'" rx="2" fill="'+(i===pk?'var(--warn)':'var(--acc)')+'"/>'});
+ lab.forEach(([i,t])=>s2+='<text x="'+(L+i*bw+bw/2)+'" y="'+(H-6)+'" text-anchor="middle" font-size="10" fill="var(--mute)">'+t+'</text>');$(id).innerHTML=s2}
+function trends(d){
+ if(!d.d7){$('t7').innerHTML='';$('tdh').innerHTML='';$('tdw').textContent='Trends need live data. They are not available for sample data.';return}
+ bars('t7',d.d7,[[0,'6 days ago'],[3,'3 days ago'],[6,'Last 24 h']]);bars('tdh',d.dh,[[0,'12 AM'],[6,'6 AM'],[12,'12 PM'],[18,'6 PM']]);
+ const mx=d.dh.indexOf(Math.max(...d.dh)),mn=d.dh.indexOf(Math.min(...d.dh)),nh=new Date(D.updated).getHours(),cur=d.history[d.history.length-1].v;
+ $('tdw').textContent='Usually highest around '+fh(mx)+' and lowest around '+fh(mn)+' (local time, last 60 days). Right now it is '+Math.round(cur)+' µg/m³ against a typical '+Math.round(d.dh[nh])+' for this hour.'}
+function others(){const o=D.other;if(!o){$('oth').innerHTML='<h2>Other pollutants and official index</h2><p class="why">These need live data.</p>';return}
+ const it=[['Nitrogen dioxide (NO₂)',o.no2,'µg/m³'],['Sulphur dioxide (SO₂)',o.so2,'µg/m³'],['Ozone (O₃)',o.o3,'µg/m³'],['Carbon monoxide (CO)',o.co,'µg/m³'],['UV index',o.uv,''],['US AQI (reference)',o.usaqi,'']];
+ $('oth').innerHTML='<h2>Other pollutants and official index now</h2><div class="stats" style="margin:0">'+it.map(([n,v,u])=>'<div><div class="sub">'+n+'</div><div class="big" style="font-size:24px">'+(v==null?'-':Math.round(v*10)/10)+' <span>'+u+'</span></div></div>').join('')+'</div><p class="why">These come from the same air quality model. Our model does not forecast them. The US AQI is the model’s own index, shown to cross-check our approximate CPCB AQI.</p>'}
+function notify(){if(!NT||!window.Notification||Notification.permission!=='granted')return;const sc=seniorState();if(sc.st===2)new Notification('Senior citizens: do not go outside',{body:D.station+': air is unhealthy for older adults '+sc.win+'. Please stay indoors.'});
+ for(const p of ['pm25','pm10']){const f=D.pollutants[p].forecast.find(x=>x.p>TH[p]);if(f){new Notification('Air quality warning: '+(p==='pm25'?'PM2.5':'PM10'),{body:D.station+': forecast '+Math.round(f.p)+' µg/m³ in about '+f.h+' h, above your '+TH[p]+' threshold.'});return}}}
+function seniorState(){const t=h=>hr(new Date(+new Date(D.updated)+h*36e5));let st=0,win='';
+ for(const p of ['pm25','pm10']){const d=D.pollutants[p],lim=BANDS[p].lim*.8,fc=d.forecast,cur=d.history[d.history.length-1].v,bad=fc.filter(f=>f.p>lim);
+  if(cur>lim||bad.length){if(st<2)win=cur>lim?(bad.length?'from now until '+t(bad[bad.length-1].h+1):'right now'):'from '+t(bad[0].h)+' to '+t(bad[bad.length-1].h+1);st=2}
+  else if(st<1&&fc.some(f=>f.hi>lim)){st=1;win=t(fc.find(f=>f.hi>lim).h)}}
+ return {st,win}}
+function senior(){const s2=seniorState(),c=['var(--acc)','#e0a82e','var(--warn)'][s2.st],
+ h=['Senior citizens: outdoor activity is fine for now','Senior citizens: avoid going outside if you can','Senior citizens and people with heart or lung disease: do not go outside'][s2.st],
+ b=['Short, gentle walks are fine. Prefer the cleaner window shown below and check again later.','The forecast stays under the older-adult limit, but its upper range may cross it from about '+s2.win+'. Limit time outdoors and avoid busy roads.','Air is expected to be unhealthy for older adults '+s2.win+'. Stay indoors with windows closed, skip even short walks, and ask someone to run essential errands. If you must go out, wear a well-fitted N95 mask and keep it short.'][s2.st];
+ $('senior').style.borderLeft='8px solid '+c;
+ $('senior').innerHTML='<h2>'+h+'</h2><p class="why" style="margin:0;color:var(--ink)">'+b+'</p><p class="why">The older-adult limit is set at 80% of the usual standard. This is general guidance, not medical advice.</p>'}
+function reasons(d){
+ const sh=d.shap[sel-1],w=D.wx,f=d.forecast[sel-1],last=d.history[d.history.length-1].v,nm=P==='pm25'?'PM2.5':'PM10',
+ sum=fn=>sh.filter(fn).reduce((a,x)=>a+x.v,0),by=n=>sum(x=>x.f===n),val=(k,u)=>w?' ('+Math.round(w[k])+u+')':'',strong=w&&w.wind>=10,
+ it=[['Recent pollution levels',sum(x=>/^(Level|Recent|24 h)/.test(x.f)),'Pollution is already high and carries forward from hour to hour, so it keeps building up.','Recent levels are lower than usual, which pulls the forecast down.'],
+ ['Wind speed',by('Wind speed'),strong?'The model links this wind speed'+val('wind',' km/h')+' with higher pollution here, for example dust or smoke being carried in.':'Wind is weak'+val('wind',' km/h')+', so pollutants are not blown away and build up near the ground.',strong?'Wind'+val('wind',' km/h')+' is helping to spread pollutants away.':'The model links this wind speed'+val('wind',' km/h')+' with lower pollution here.'],
+ ['Humidity',by('Humidity'),'Humid air'+val('hum','%')+' can trap fine particles near the ground and add to haze.','Drier air'+val('hum','%')+' is linked by the model to lower particle levels.'],
+ ['Temperature',by('Temperature'),'The temperature'+val('temp',' °C')+' is linked by the model to higher pollution here, for example air that stays still near the ground.','The temperature'+val('temp',' °C')+' is linked by the model to lower pollution here, for example air mixing upward.'],
+ ['Rain in last 6 h',by('Rain in last 6 h'),'There is little or no recent rain'+val('rain',' mm')+', so nothing is washing particles out of the air.','Recent rain'+val('rain',' mm')+' is washing particles out of the air.'],
+ ['Hour of day',by('Hour of day'),'This time of day usually has higher pollution, for example from traffic, cooking or cool evening air staying near the ground.','This time of day usually has lower pollution.']]
+ .filter(x=>Math.abs(x[1])>=.5).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,3),
+ ch=f.p-last,tr=ch>3?'rising':ch<-3?'falling':'steady';
+ $('reasons').innerHTML='<h2>Why is '+nm+' '+tr+'? (from SHAP) <span class="sub">forecast for +'+sel+' h: '+Math.round(f.p)+' vs '+Math.round(last)+' now</span></h2>'+(it.length?'<p class="why" style="margin:0">Compared with an average hour for this place, these factors matter most:</p><ul style="margin:6px 0 0 18px;padding:0">'+it.map(x=>'<li style="margin-bottom:6px"><b style="color:var(--'+(x[1]>0?'up':'down')+')">'+(x[1]>0?'Raises':'Lowers')+' by '+Math.abs(x[1]).toFixed(1)+' µg/m³:</b> '+x[0]+'. '+(x[1]>0?x[2]:x[3])+'</li>').join('')+'</ul>':'<p class="why">No single factor stands out for this hour.</p>')+'<p class="why">This uses exact SHAP values for a linear model. It shows what the model links to the change, not a proven cause. Local sources such as traffic, burning, dust and industry are not measured here.</p>'}
+function remedies(d){
+ const A=D.pollutants,mx=Math.max(...[0,1,2,3,4,5].map(i=>Math.max(aqi1('pm25',A.pm25.forecast[i].p),aqi1('pm10',A.pm10.forecast[i].p)))),lv=[50,100,200,300,400].filter(c=>mx>c).length,
+ ul=a=>'<ul style="margin:4px 0 10px 18px;padding:0">'+a.map(x=>'<li>'+x+'</li>').join('')+'</ul>';
+ const all=lv<2?['Normal outdoor activity is fine.','Help keep the air clean: use public transport, walk or cycle for short trips, and do not burn waste.']:lv===2?['Reduce long or heavy exercise outdoors, especially near busy roads.','Do outdoor tasks in the cleaner window shown above.','Keep vehicles serviced and avoid idling.']:['Avoid outdoor exercise and crowded roads.','Wear a well-fitted N95 or FFP2 mask if you must go out. Cloth and surgical masks do little against fine particles.','Keep windows and doors closed during the worst hours. Use an air purifier or a closed, clean room if you have one.','Do not burn waste, leaves or wood.'];
+ const sens=lv<2?['No special steps needed. Check again later.']:['Stay indoors as much as possible. Children and older adults should skip outdoor play and walks.','Keep prescribed medicines, such as inhalers, within reach and follow your doctor’s advice.','See a doctor if you have trouble breathing, chest pain or heavy coughing.'];
+ const gov=lv<2?['Keep up routine road cleaning and dust control.']:['Reduce traffic: promote public transport, stop idling and restrict heavy vehicles near hotspots.','Stop and enforce the ban on open burning of waste and crop residue.','Control dust: sprinkle water on roads and cover construction material.','Check industrial and generator emissions, and issue public alerts early.'];
+ $('remedies').innerHTML='<h2>What to do about it <span class="sub">'+NAMES[lv]+' level expected</span></h2><b>Everyone</b>'+ul(all)+'<b>Children, older adults, asthma or heart and lung disease</b>'+ul(sens)+'<b>Communities and authorities</b>'+ul(gov)}
+function csv(){const rows=['hour_ahead,predicted,lower,upper'].concat(D.pollutants[P].forecast.map(f=>[f.h,f.p,f.lo,f.hi].join(',')));const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.join('\n')],{type:'text/csv'}));a.download=D.station.split(' ')[0]+'_'+P+'_forecast.csv';a.click();}
+function setCity(n){D=ALL.cities[n];sel=1;perf();render();}
+function perf(){
+ const m=D.mx?D.mx[P]:D.metrics;document.querySelector('#perf h2').textContent='Forecast error by horizon for '+P.toUpperCase()+' (last 20% of the data, unseen by the model)';
+ $('mrows').innerHTML=m.rows.map(r=>'<tr><td>+'+r.h+' h</td><td>'+r.mae+'</td><td>'+r.base+'</td><td>'+r.rmse+'</td></tr>').join('');
+ $('cmp').innerHTML=(m.cmp||[]).map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td><td>'+r[3]+'</td></tr>').join('');$('mcards').innerHTML=m.cards.map(c=>'<div class="card"><h2>'+c[0]+'</h2><div class="big">'+c[1]+'</div></div>').join('');
+}
+
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true');
+ if(b.dataset.view){perf();$('main').classList.add('hide');$('perf').classList.remove('hide');}
+ else{P=b.dataset.p;$('perf').classList.add('hide');$('main').classList.remove('hide');render();}
+});
+$('th').oninput=e=>{TH[P]=+e.target.value;render()};
+
+$('csv').onclick=csv;
+$('notif').onclick=async()=>{if(!window.Notification){$('ns').textContent='This browser does not support notifications.';return}const r=await Notification.requestPermission();NT=r==='granted';$('ns').textContent=NT?'Alerts are on. You get a notification when a warning appears, while this page stays open.':'Notifications were blocked. Allow them in your browser settings.';notify()};
+let SHO=false;
+function sumText(){const d=D.pollutants[P],f=d.forecast,nm=P==='pm25'?'PM2.5':'PM10';return 'Air quality in '+D.station+': '+nm+' is '+Math.round(d.history[d.history.length-1].v)+' µg/m³ now and forecast '+Math.round(f[5].p)+' (range '+Math.round(f[5].lo)+' to '+Math.round(f[5].hi)+') in 6 hours.'+(f.some(x=>x.p>TH[P])?' Early warning: the '+TH[P]+' threshold will be crossed.':' No warning.')+(seniorState().st===2?' Senior citizens should stay indoors.':'')}
+function shareMenu(){
+ const p=$('shp');if(SHO){SHO=false;p.classList.add('hide');return}
+ const web=/^https?:$/.test(location.protocol),t=sumText(),u=web?location.href:'',e=encodeURIComponent,tu=e(t+(u?' '+u:''));
+ const L=[['WhatsApp','https://wa.me/?text='+tu],['Telegram','https://t.me/share/url?url='+e(u||' ')+'&text='+e(t)],['X','https://twitter.com/intent/tweet?text='+e(t)+(u?'&url='+e(u):'')]];
+ L.push(['Reddit','https://www.reddit.com/submit?type=TEXT&title='+e('Air quality forecast')+'&text='+tu]);const C=[['Facebook','https://www.facebook.com/'],['Instagram','https://www.instagram.com/'],['Discord','https://discord.com/channels/@me']].filter(c=>!(web&&c[0]==='Facebook'));
+ if(web)L.push(['Facebook','https://www.facebook.com/sharer/sharer.php?u='+e(u)+'&quote='+e(t)],['LinkedIn','https://www.linkedin.com/sharing/share-offsite/?url='+e(u)]);
+ L.push(['Email','mailto:?subject='+e('Air quality forecast')+'&body='+tu]);
+ p.innerHTML=L.map(([n,h])=>'<a class="ctl" target="_blank" rel="noopener noreferrer" href="'+h.replace(/&/g,'&amp;')+'">'+n+'</a>').join('')+C.map(([n,h])=>'<button class="ctl" data-open="'+h+'" data-n="'+n+'">'+n+'</button>').join('')+'<button class="ctl" id="cp">Copy text</button>'+(web&&navigator.share?'<button class="ctl" id="mo">More apps</button>':'');
+ p.classList.remove('hide');SHO=true;
+ p.querySelectorAll('[data-open]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(t+(u?' '+u:''));$('ns').textContent='Summary copied. Paste it in '+b.dataset.n+'.'}catch(x){$('ns').textContent=t}window.open(b.dataset.open,'_blank','noopener')});
+ $('cp').onclick=async()=>{try{await navigator.clipboard.writeText(t+(u?' '+u:''));$('ns').textContent='Summary copied.'}catch(x){$('ns').textContent=t}};
+ const mo=$('mo');if(mo)mo.onclick=()=>navigator.share({title:'Air quality forecast',text:t,url:u}).catch(()=>{});
+}
+$('share').onclick=shareMenu;
+setInterval(()=>{if(LP&&!document.hidden)place(LP[0],LP[1],LP[2])},3600000);
+$('prof').onchange=()=>{const f=+$('prof').value;TH.pm25=Math.round(BANDS.pm25.lim*f);TH.pm10=Math.round(BANDS.pm10.lim*f);render()};
+$('ww').oninput=$('wr').oninput=render;
+$('theme').onclick=()=>{const r=document.documentElement,dark=getComputedStyle(r).getPropertyValue('--bg').trim()==='#0f1a19';r.setAttribute('data-theme',dark?'light':'dark')};
+const AQ='https://air-quality-api.open-meteo.com/v1/air-quality',WX='https://api.open-meteo.com/v1/forecast',GEO='https://geocoding-api.open-meteo.com/v1/search';
+const IN='Andhra Pradesh|Amaravati|16.51|80.52;Arunachal Pradesh|Itanagar|27.08|93.61;Assam|Dispur|26.14|91.79;Bihar|Patna|25.59|85.14;Chhattisgarh|Raipur|21.25|81.63;Goa|Panaji|15.50|73.83;Gujarat|Gandhinagar|23.22|72.65;Haryana|Chandigarh|30.73|76.78;Himachal Pradesh|Shimla|31.10|77.17;Jharkhand|Ranchi|23.34|85.31;Karnataka|Bengaluru|12.97|77.59;Kerala|Thiruvananthapuram|8.52|76.94;Madhya Pradesh|Bhopal|23.26|77.41;Maharashtra|Mumbai|19.08|72.88;Manipur|Imphal|24.82|93.94;Meghalaya|Shillong|25.57|91.88;Mizoram|Aizawl|23.73|92.72;Nagaland|Kohima|25.67|94.11;Odisha|Bhubaneswar|20.30|85.82;Punjab|Chandigarh|30.73|76.78;Rajasthan|Jaipur|26.91|75.79;Sikkim|Gangtok|27.33|88.61;Tamil Nadu|Chennai|13.08|80.27;Telangana|Hyderabad|17.39|78.49;Tripura|Agartala|23.83|91.28;Uttar Pradesh|Lucknow|26.85|80.95;Uttarakhand|Dehradun|30.32|78.03;West Bengal|Kolkata|22.57|88.36;Andaman and Nicobar Islands|Port Blair|11.62|92.73;Chandigarh|Chandigarh|30.73|76.78;Dadra and Nagar Haveli and Daman and Diu|Daman|20.40|72.83;Delhi|New Delhi|28.61|77.21;Jammu and Kashmir|Srinagar|34.08|74.80;Ladakh|Leh|34.16|77.58;Lakshadweep|Kavaratti|10.57|72.64;Puducherry|Puducherry|11.93|79.81';
+const J=u=>fetch(u).then(r=>r.ok?r.json():Promise.reject(new Error(r.status)));
+const msg=t=>{$('msg').textContent=t};
+const LAB=['Level now','Level 1 h ago','Level 3 h ago','24 h average level','Wind speed','Humidity','Temperature','Rain in last 6 h','Hour of day'];
+
+function ridge(X,Y,lam){
+ const n=X.length,p=X[0].length,mu=Array(p).fill(0),sd=Array(p).fill(0);
+ X.forEach(r=>r.forEach((v,j)=>mu[j]+=v/n));X.forEach(r=>r.forEach((v,j)=>sd[j]+=(v-mu[j])**2/n));
+ for(let j=0;j<p;j++)sd[j]=Math.sqrt(sd[j])||1;
+ const ym=Y.reduce((a,b)=>a+b,0)/n,A=Array.from({length:p},()=>Array(p+1).fill(0));
+ X.forEach((r,k)=>{const z=r.map((v,j)=>(v-mu[j])/sd[j]);for(let i=0;i<p;i++){for(let j=0;j<p;j++)A[i][j]+=z[i]z[j];A[i][p]+=z[i](Y[k]-ym)}});
+ for(let i=0;i<p;i++)A[i][i]+=lam;
+ for(let i=0;i<p;i++)for(let k=i+1;k<p;k++){const f=A[k][i]/A[i][i];for(let j=i;j<=p;j++)A[k][j]-=f*A[i][j]}
+ const w=Array(p).fill(0);for(let i=p-1;i>=0;i--){let s=A[i][p];for(let j=i+1;j<p;j++)s-=A[i][j]*w[j];w[i]=s/A[i][i]}
+ const contrib=x=>x.map((v,j)=>w[j]*(v-mu[j])/sd[j]);
+ return {contrib,pred:x=>ym+contrib(x).reduce((a,b)=>a+b,0)};
+}
+
+function build(y,W,hr,tn,lim){
+ const F=t=>{let m=0,r=0;for(let k=0;k<24;k++)m+=y[t-k]/24;for(let k=0;k<6;k++)r+=W.R[t-k];const a=hr[t]/24*6.2832;
+  return [y[t],y[t-1],y[t-3],m,W.V[t],W.H[t],W.T[t],r,Math.sin(a),Math.cos(a)]};
+ const o={y,mod:[],fc:[],shap:[],rows:[],tp:0,fa:0,ms:0},r1=v=>+v.toFixed(1);let cs=0,ct=0,mb=0,rb=0,mm=0,rm=0;
+ for(let h=1;h<=6;h++){
+  const X=[],Y=[],B=[];for(let t=24;t+h<=tn;t++){X.push(F(t));Y.push(y[t+h]);B.push(y[t])}
+  const n=X.length;if(n<200)throw new Error('Not enough data');
+  const a=Math.floor(n*.6),b=Math.floor(n*.8),m=ridge(X.slice(0,a),Y.slice(0,a),10),pr=x=>Math.max(0,m.pred(x));
+  const res=X.slice(a,b).map((x,k)=>Math.abs(Y[a+k]-pr(x))).sort((p,q)=>p-q),qh=res[Math.min(res.length-1,Math.ceil(res.length*.9))];
+  let e=0,e2=0,eb=0,eb2=0;
+  for(let k=b;k<n;k++){const p=pr(X[k]),d=Y[k]-p;e+=Math.abs(d);e2+=d*d;eb+=Math.abs(Y[k]-B[k]);eb2+=(Y[k]-B[k])**2;cs+=Math.abs(d)<=qh?1:0;ct++;
+   const A2=Y[k]>lim,P2=p>lim;if(A2&&P2)o.tp++;else if(P2)o.fa++;else if(A2)o.ms++}
+  const N=n-b,x0=F(tn),p0=pr(x0),c=m.contrib(x0);
+  o.fc.push({h,p:r1(p0),lo:r1(Math.max(0,p0-qh)),hi:r1(p0+qh)});
+  o.mod.push({m,x0});o.shap.push(LAB.map((f,i)=>({f,v:r1(i<8?c[i]:c[8]+c[9])})));
+  o.rows.push({h,mae:r1(e/N),base:r1(eb/N),rmse:r1(Math.sqrt(e2/N))});
+  mm+=e/N/6;rm+=Math.sqrt(e2/N)/6;mb+=eb/N/6;rb+=Math.sqrt(eb2/N)/6;
+ }
+ o.ref=[1,2,3,4,5,6].map(h=>y[tn+h]);o.ref=o.ref.some(v=>v==null)?null:o.ref.map(r1);return Object.assign(o,{cov:cs/ct,mae:mm,rmse:rm,mb,rb});
+}
+
+const mxo=r=>{const ev=r.tp+r.ms,pw=r.tp+r.fa,pc=v=>Math.round(v*100)+'%';
+ return {rows:r.rows,cards:[['Interval coverage (90% target)',pc(r.cov)],['Warnings caught',ev?pc(r.tp/ev):'No events'],['False alarms',pw?pc(r.fa/pw):'None'],['Missed warnings',ev?pc(r.ms/ev):'No events']],
+  cmp:[['Persistence baseline',r.mb.toFixed(1),r.rb.toFixed(1),'None'],['Ridge regression with conformal intervals',r.mae.toFixed(1),r.rmse.toFixed(1),pc(r.cov)]]}};
+
+async function live(lat,lon,name){
+ const q='latitude='+lat+'&longitude='+lon+'&past_days=60&forecast_days=2&timezone=auto&hourly=';
+ const [a,w,ex]=await Promise.all([J(AQ+'?'+q+'pm2_5,pm10'),J(WX+'?'+q+'temperature_2m,relative_humidity_2m,wind_speed_10m,precipitation'),J(AQ+'?'+q+'carbon_monoxide,nitrogen_dioxide,sulphur_dioxide,ozone,us_aqi,uv_index').catch(()=>null)]);
+ const ff=v=>{let l=null;const o=v.map(x=>x==null?l:(l=x)),f=o.find(x=>x!=null);return o.map(x=>x==null?(f==null?0:f):x)};
+ const tm=a.hourly.time,hr=tm.map(t=>+t.slice(11,13));
+ const loc=new Date(Date.now()+a.utc_offset_seconds*1000).toISOString().slice(0,13)+':00';
+ let tn=tm.indexOf(loc);if(tn<0)tn=tm.length-1;
+ while(tn>200&&a.hourly.pm2_5[tn]==null)tn--;
+ const W2={T:ff(w.hourly.temperature_2m),H:ff(w.hourly.relative_humidity_2m),V:ff(w.hourly.wind_speed_10m),R:ff(w.hourly.precipitation)};
+ const out={station:name,updated:tm[tn],pollutants:{},mx:{}};
+ out.wx={wind:W2.V[tn],hum:W2.H[tn],temp:W2.T[tn],rain:W2.R.slice(tn-5,tn+1).reduce((a,b)=>a+b,0)};
+ const cv=k=>ex&&ex.hourly&&ex.hourly[k]?ex.hourly[k][tn]:null;out.other=ex?{no2:cv('nitrogen_dioxide'),so2:cv('sulphur_dioxide'),o3:cv('ozone'),co:cv('carbon_monoxide'),uv:cv('uv_index'),usaqi:cv('us_aqi')}:null;
+ [['pm25','pm2_5'],['pm10','pm10']].forEach(([p,k])=>{const r=build(ff(a.hourly[k]),W2,hr,tn,BANDS[p].lim);
+  out.pollutants[p]={history:tm.slice(tn-23,tn+1).map((t,i)=>({t,v:+r.y[tn-23+i].toFixed(1)})),forecast:r.fc,shap:r.shap,ref:r.ref,mod:r.mod,d7:d7(r.y,tn),dh:dh(r.y,tn,hr)};out.mx[p]=mxo(r)});
+ return out;
+}
+
+async function place(lat,lon,name,note){LP=[lat,lon,name];
+ msg('Loading '+name+'. Training the forecast model on the last 60 days.');
+ try{D=await live(lat,lon,name);$('sample').textContent='Live data';msg(note||'');}
+ catch(e){D=sample(name,1);$('sample').textContent='Sample data';msg('Live data could not be loaded, so sample numbers are shown. The page needs internet access to Open-Meteo. Check your connection, or open the page from its hosted link (for example on GitHub Pages).');}
+ $('sample').classList.remove('hide');$('ww').value=100;$('wr').value=0;sel=1;perf();render();notify();
+}
+
+async function find(q){const r=await J(GEO+'?name='+encodeURIComponent(q)+'&count=8&language=en');return (r.results||[]).map(x=>({label:[x.name,x.admin1,x.country].filter(Boolean).join(', '),lat:x.latitude,lon:x.longitude}))}
+let hits={},tmr;
+$('q').oninput=()=>{clearTimeout(tmr);const v=$('q').value.trim();if(v.length<2)return;
+ tmr=setTimeout(async()=>{try{const r=await find(v);hits={};r.forEach(h=>hits[h.label]=h);$('hits').innerHTML=r.map(h=>'<option value="'+h.label.replace(/"/g,'&quot;')+'">').join('')}catch(e){}},300)};
+async function go(){const v=$('q').value.trim();if(!v)return;let h=hits[v];if(!h){try{h=(await find(v))[0]}catch(e){}}
+ if(!h){msg('No place found for “'+v+'”. Try a different spelling.');return}place(h.lat,h.lon,h.label)}
+$('go').onclick=go;$('q').onkeydown=e=>{if(e.key==='Enter')go()};
+async function byIP(pre){try{const r=await J('https://ipwho.is/');if(r.success===false||r.latitude==null)throw new Error('no ip location');
+ place(r.latitude,r.longitude,(r.city||'Your area')+(r.region?', '+r.region:''),pre+' This uses the approximate location of your network, which can be a different city from where you are.');return true}catch(e){return false}}
+async function rev(la,lo){try{const r=await J('https://api.bigdatacloud.net/data/reverse-geocode-client?latitude='+la+'&longitude='+lo+'&localityLanguage=en');return [r.city||r.locality,r.principalSubdivision,r.countryName].filter(Boolean).join(', ')||null}catch(e){return null}}
+function locate(manual){
+ const why=e=>e&&e.code===1?'Location is blocked for this site. Tap the lock or settings icon next to the web address, set Location to Allow, reload the page, and make sure location is on in your phone or laptop settings.':e&&e.code===3?'Your device took too long to find its location. Move near a window or turn on high accuracy, then try again.':'Your device could not find its location.';
+ const fb=async e=>{const t=why(e);if(!(await byIP(t))){if(manual)msg(t+' Search for your city instead.');else place(10.79,78.70,'Tiruchirappalli, Tamil Nadu',t+' Showing Tiruchirappalli. Search for another place above.')}};
+ if(!navigator.geolocation){fb(null);return}
+ msg('Finding your location. Choose Allow when your browser asks.');
+ navigator.geolocation.getCurrentPosition(async p=>{const la=p.coords.latitude,lo=p.coords.longitude,n=await rev(la,lo);
+  place(la,lo,n||'Your location ('+la.toFixed(2)+', '+lo.toFixed(2)+')','Using your device location, accurate to about '+Math.round(p.coords.accuracy)+' m.')},fb,{timeout:15000,enableHighAccuracy:true,maximumAge:manual?0:600000});
+}
+$('loc').onclick=()=>locate(true);
+$('city').innerHTML='<option value="">India: choose a state or union territory</option>'+IN.split(';').map((s,i)=>{const p=s.split('|');return '<option value="'+i+'">'+p[0]+' ('+p[1]+')</option>'}).join('');
+$('city').onchange=()=>{const v=$('city').value;if(v==='')return;const p=IN.split(';')[v].split('|');place(+p[2],+p[3],p[1]+', '+p[0])};
+locate();
+</script>
+</body>
+</html>
